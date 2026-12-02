@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "NovaTech RevOps"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9d2e4c7a-3b1f-4e8a-a6d5-0c7f2b9e1a44"
+  }
+}
