@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# o pacote revops fica na raiz, sem instalação: o pytest do CI precisa achá-lo
+pythonpath = ["."]
+testpaths = ["tests"]
