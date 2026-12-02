@@ -1,0 +1,5 @@
+# os CSVs são comparados byte a byte com o gerador e lidos pelo Power BI direto do GitHub:
+# sem isto, um clone no Windows os converte para CRLF e o teste dos dados falha
+* text=auto eol=lf
+*.jpg binary
+*.pdf binary
