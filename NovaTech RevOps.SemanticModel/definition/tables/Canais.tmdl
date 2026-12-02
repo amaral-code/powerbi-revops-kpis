@@ -1,0 +1,16 @@
+table Canais
+	lineageTag: 62abe4b9-55d6-4a42-af1a-84abd62e2a0d
+
+	column Canal
+		dataType: string
+		isKey
+		lineageTag: 88002de2-1101-4fec-9dc9-231cb4d9f097
+		summarizeBy: none
+		sourceColumn: Canal
+
+	partition Canais = m
+		mode: import
+		source =
+				#table(type table [Canal = text],
+				    {{"Indicação"}, {"E-mail"}, {"Orgânico"}, {"Webinar"}, {"Google Ads"}, {"LinkedIn Ads"}, {"Evento"}})
+

@@ -1,0 +1,56 @@
+table 'Calibração das etapas'
+	lineageTag: e5f8d909-3427-4ec2-b23d-b6117e93aacf
+
+	column Etapa
+		dataType: string
+		lineageTag: 295f9be1-0096-4272-b818-b763791533d2
+		summarizeBy: none
+		sourceColumn: Etapa
+		sortByColumn: Ordem
+
+	column Ordem
+		dataType: int64
+		lineageTag: c6ead06a-a1a9-4edd-8824-ef217f89d7c9
+		summarizeBy: none
+		sourceColumn: Ordem
+
+	column Passaram
+		dataType: int64
+		lineageTag: 177bf470-09c1-4d7e-9a11-a3c41f78ecb1
+		summarizeBy: sum
+		sourceColumn: Passaram
+
+	column Ganharam
+		dataType: int64
+		lineageTag: 21271bd8-ba01-4c5a-a549-b859a978ba5f
+		summarizeBy: sum
+		sourceColumn: Ganharam
+
+	column 'Probabilidade do CRM'
+		dataType: double
+		formatString: 0%
+		lineageTag: 2855f988-e2bd-44b8-8be7-21cc1e2123d3
+		summarizeBy: none
+		sourceColumn: Probabilidade do CRM
+
+	partition 'Calibração das etapas' = m
+		mode: import
+		source =
+				let
+				    // das oportunidades já fechadas que passaram por cada etapa, quantas terminaram ganhas
+				    Oportunidades = LerCsv("opportunities"),
+				    Fechadas = Table.SelectRows(Oportunidades, each [stage] = "Fechada Ganha" or [stage] = "Fechada Perdida"),
+				    Historico = LerCsv("opportunity_stage_history"),
+				    Juntas = Table.NestedJoin(Historico, {"opportunity_id"}, Fechadas, {"opportunity_id"}, "o", JoinKind.Inner),
+				    Final = Table.ExpandTableColumn(Juntas, "o", {"stage"}, {"Resultado"}),
+				    Abertas = Table.SelectRows(Final, each Record.HasFields(Probabilidades, [stage])),
+				    PorEtapa = Table.Group(Abertas, {"stage"}, {
+				        {"Passaram", each Table.RowCount(_), Int64.Type},
+				        {"Ganharam", each List.Count(List.Select([Resultado], each _ = "Fechada Ganha")), Int64.Type}}),
+				    Probabilidade = Table.AddColumn(PorEtapa, "Probabilidade do CRM", each Record.Field(Probabilidades, [stage]), type number),
+				    Ordem = Table.AddColumn(Probabilidade, "Ordem", each
+				        List.PositionOf(Record.FieldNames(Probabilidades), [stage]) + 1, Int64.Type),
+				    Nomes = Table.RenameColumns(Ordem, {{"stage", "Etapa"}})
+				in
+				    Nomes
+

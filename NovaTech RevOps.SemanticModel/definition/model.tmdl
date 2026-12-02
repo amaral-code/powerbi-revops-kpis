@@ -1,0 +1,28 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: pt-BR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation PBI_QueryOrder = ["FonteDados", "LerCsv", "Probabilidades", "RotuloCanal", "Medidas", "Calendario", "Faturas", "Clientes", "Campanhas", "Canais", "Oportunidades", "Pipeline no início do trimestre", "Calibração das etapas"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Medidas
+ref table Calendario
+ref table Faturas
+ref table Clientes
+ref table Campanhas
+ref table Canais
+ref table Oportunidades
+ref table 'Pipeline no início do trimestre'
+ref table 'Calibração das etapas'
+
+ref cultureInfo pt-BR
+

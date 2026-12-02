@@ -1,0 +1,39 @@
+expression FonteDados = "https://raw.githubusercontent.com/amaral-code/powerbi-revops-kpis/main/dados/" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: ec7f6162-94dc-4cac-82f5-ffe2fb7afd3a
+
+	annotation PBI_ResultType = Text
+
+/// Lê um CSV da pasta dados/: do GitHub (endereço que começa com http) ou de uma pasta local.
+expression LerCsv =
+		(nome as text) as table =>
+		let
+		    Arquivo =
+		        if Text.StartsWith(FonteDados, "http")
+		        then Web.Contents(FonteDados, [RelativePath = nome & ".csv"])
+		        else File.Contents(FonteDados & nome & ".csv"),
+		    Csv = Csv.Document(Arquivo, [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+		    Tabela = Table.PromoteHeaders(Csv, [PromoteAllScalars = true])
+		in
+		    Tabela
+	lineageTag: 8b100f2d-af78-46ca-aa99-c3edd0735062
+
+	annotation PBI_ResultType = Function
+
+/// Probabilidade de cada etapa aberta, igual à do CRM do projeto 02 (OpportunityStage).
+expression Probabilidades = [#"Qualificação" = 0.10, #"Descoberta" = 0.25, #"Proposta" = 0.50, #"Negociação" = 0.75]
+	lineageTag: e3030dc8-d00b-4894-b7af-44ded2d8f3bd
+
+	annotation PBI_ResultType = Record
+
+/// Nome do canal na tela a partir do código do gerador.
+expression RotuloCanal =
+		(codigo as nullable text) as nullable text =>
+		    if codigo = null then null
+		    else Record.FieldOrDefault(
+		        [google_ads = "Google Ads", linkedin_ads = "LinkedIn Ads", email = "E-mail", webinar = "Webinar",
+		         evento = "Evento", indicacao = "Indicação", organico = "Orgânico"],
+		        codigo, codigo)
+	lineageTag: b91c545f-3a88-4ac1-be26-85d8b1e80d2e
+
+	annotation PBI_ResultType = Function
+

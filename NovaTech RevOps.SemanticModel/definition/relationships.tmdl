@@ -1,0 +1,28 @@
+relationship 00246554-e490-594c-b6e9-8863e71c9487
+	fromColumn: Faturas.Data
+	toColumn: Calendario.Data
+
+relationship 378e0659-e44a-56f3-84c9-921f5705012d
+	fromColumn: Clientes.Início
+	toColumn: Calendario.Data
+
+relationship 81ab2188-2eae-50ad-a8f4-240b1d63b5e7
+	fromColumn: Campanhas.Início
+	toColumn: Calendario.Data
+
+relationship 52bbb546-8321-51af-ab3c-8b6980830437
+	fromColumn: Oportunidades.'Fechada em'
+	toColumn: Calendario.Data
+
+relationship dacb5d1f-9be4-50c3-a9cd-903122958397
+	fromColumn: 'Pipeline no início do trimestre'.Trimestre
+	toColumn: Calendario.Data
+
+relationship a38b0d71-6fb9-5380-9e31-33e91b244a17
+	fromColumn: Campanhas.Canal
+	toColumn: Canais.Canal
+
+relationship 264a0e38-7ef6-52ec-9e3b-21d3a9060169
+	fromColumn: Clientes.Canal
+	toColumn: Canais.Canal
+

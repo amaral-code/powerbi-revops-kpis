@@ -1,0 +1,65 @@
+table Clientes
+	lineageTag: 1ce00068-9e7e-4a7f-9bd9-72b0785ffede
+
+	column 'ID do cliente'
+		dataType: string
+		lineageTag: 54ba5571-5f88-4a20-8a70-3b3a80348203
+		summarizeBy: none
+		sourceColumn: ID do cliente
+
+	column Início
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: bd6885b6-21da-44d7-9787-b02f752afe42
+		summarizeBy: none
+		sourceColumn: Início
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Canal
+		dataType: string
+		lineageTag: ddd96139-97e9-4541-8f35-242951162b49
+		summarizeBy: none
+		sourceColumn: Canal
+
+	column 'Assinaturas ativas'
+		dataType: int64
+		lineageTag: 826c46bb-ad97-4a5e-9a74-896e85c7cc4d
+		summarizeBy: none
+		sourceColumn: Assinaturas ativas
+
+	column 'Mês do churn'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 8389531c-1cab-4f53-9178-f65ff19827f8
+		summarizeBy: none
+		sourceColumn: Mês do churn
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Clientes = m
+		mode: import
+		source =
+				let
+				    // cliente é a conta que assinou: início na primeira assinatura, churn quando não sobra nenhuma ativa
+				    Assinaturas = Table.TransformColumnTypes(LerCsv("subscriptions"),
+				        {{"start_date", type date}, {"end_date", type date}}, "en-US"),
+				    PorCliente = Table.Group(Assinaturas, {"account_id"}, {
+				        {"Início", each List.Min([start_date]), type date},
+				        {"Fim", each List.Max([end_date]), type nullable date},
+				        {"Assinaturas ativas", each List.Count(List.Select([status], each _ = "ativa")), Int64.Type}}),
+				    // canal: a conta guarda o lead de origem, e o lead guarda o canal
+				    Contas = LerCsv("accounts"),
+				    Leads = LerCsv("leads"),
+				    ComConta = Table.NestedJoin(PorCliente, {"account_id"}, Contas, {"account_id"}, "conta", JoinKind.LeftOuter),
+				    Lead = Table.ExpandTableColumn(ComConta, "conta", {"source_lead_id"}),
+				    ComLead = Table.NestedJoin(Lead, {"source_lead_id"}, Leads, {"lead_id"}, "lead", JoinKind.LeftOuter),
+				    Codigo = Table.ExpandTableColumn(ComLead, "lead", {"channel"}),
+				    Canal = Table.AddColumn(Codigo, "Canal", each RotuloCanal([channel]), type text),
+				    Churn = Table.AddColumn(Canal, "Mês do churn", each
+				        if [Assinaturas ativas] = 0 then Date.StartOfMonth([Fim]) else null, type nullable date),
+				    Nomes = Table.RenameColumns(Churn, {{"account_id", "ID do cliente"}}),
+				    Final = Table.SelectColumns(Nomes, {"ID do cliente", "Início", "Canal", "Assinaturas ativas", "Mês do churn"})
+				in
+				    Final
+

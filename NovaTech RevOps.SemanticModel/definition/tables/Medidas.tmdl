@@ -1,0 +1,241 @@
+table Medidas
+	lineageTag: 19597b1b-3b83-49ee-a89c-d27110ee130b
+
+	/// Receita recorrente do último mês do contexto: soma das faturas do mês (um cliente ativo, uma fatura).
+	measure MRR =
+			VAR mes = MAX ( Calendario[Mês] )
+			RETURN
+			    CALCULATE ( SUM ( Faturas[Valor] ), REMOVEFILTERS ( Calendario ), Calendario[Mês] = mes )
+		formatString: \R\$ #,0
+		displayFolder: Receita
+		lineageTag: b208ae93-f432-415d-934f-1b8a565715f2
+
+	/// Clientes com fatura no último mês do contexto.
+	measure 'Clientes ativos' =
+			VAR mes = MAX ( Calendario[Mês] )
+			RETURN
+			    CALCULATE ( DISTINCTCOUNT ( Faturas[ID do cliente] ), REMOVEFILTERS ( Calendario ), Calendario[Mês] = mes )
+		formatString: #,0
+		displayFolder: Receita
+		lineageTag: 04350791-70ff-4476-a903-317c222212be
+
+	/// Receita média por cliente no mês.
+	measure ARPA = DIVIDE ( [MRR], [Clientes ativos] )
+		formatString: \R\$ #,0
+		displayFolder: Receita
+		lineageTag: b8a5a7f4-17de-4317-8812-e9a2239ce681
+
+	/// MRR do mês contra o do mês anterior.
+	measure 'Crescimento do MRR' =
+			VAR mes = MAX ( Calendario[Mês] )
+			VAR anterior = CALCULATE ( SUM ( Faturas[Valor] ), REMOVEFILTERS ( Calendario ), Calendario[Mês] = EDATE ( mes, -1 ) )
+			RETURN
+			    DIVIDE ( [MRR] - anterior, anterior )
+		formatString: 0.0%
+		displayFolder: Receita
+		lineageTag: 59e07103-471d-414e-a23f-800a3324400b
+
+	/// Churn de clientes por mês, na janela dos últimos 12 meses.
+	measure 'Churn mensal (12 meses)' =
+			-- clientes que saíram nos 12 meses ÷ clientes-mês faturados nos mesmos 12 meses:
+			-- a taxa por mês do projeto 01, em janela móvel para não oscilar com um mês ruim
+			VAR fim = MAX ( Calendario[Mês] )
+			VAR inicio = EDATE ( fim, -11 )
+			VAR saidas =
+			    CALCULATE ( COUNTROWS ( Clientes ), REMOVEFILTERS ( Calendario ),
+			        Clientes[Mês do churn] >= inicio, Clientes[Mês do churn] <= fim )
+			VAR clientesMes =
+			    CALCULATE ( COUNTROWS ( SUMMARIZE ( Faturas, Faturas[ID do cliente], Calendario[Mês] ) ),
+			        REMOVEFILTERS ( Calendario ), Calendario[Mês] >= inicio, Calendario[Mês] <= fim )
+			RETURN
+			    -- a primeira fatura é de mar/2023: antes de fev/2024 a janela não tem 12 meses
+			    IF ( inicio >= DATE ( 2023, 3, 1 ), DIVIDE ( saidas, clientesMes ) )
+		formatString: 0.00%
+		displayFolder: Receita
+		lineageTag: a3f67336-6f96-426f-be58-a1b9d160e656
+
+	/// Receita esperada de um cliente na vida dele: ARPA ÷ churn mensal. Sem margem: o banco não tem custo de servir.
+	measure LTV = DIVIDE ( [ARPA], [Churn mensal (12 meses)] )
+		formatString: \R\$ #,0
+		displayFolder: Receita
+		lineageTag: d26a4a35-eca2-4ff8-abb6-ad1ddb1d1657
+
+	/// Custo das campanhas que começaram no período. Só mídia: o banco não tem o custo do time comercial.
+	measure 'Custo de campanhas' = SUM ( Campanhas[Custo] )
+		formatString: \R\$ #,0
+		displayFolder: Aquisição
+		lineageTag: 297f7fcd-e499-4499-b2d8-b50fcab0bd91
+
+	/// Clientes cuja primeira assinatura começou no período.
+	measure 'Novos clientes' = COUNTROWS ( Clientes )
+		formatString: #,0
+		displayFolder: Aquisição
+		lineageTag: 87d1fe34-9776-4129-b091-ad06fe06817e
+
+	/// Custo de aquisição por cliente novo (de mídia). Use por trimestre ou por canal: a campanha dura um trimestre.
+	measure CAC = DIVIDE ( [Custo de campanhas], [Novos clientes] )
+		formatString: \R\$ #,0
+		displayFolder: Aquisição
+		lineageTag: f8b2c974-2cd1-4e67-a259-87c39211802a
+
+	/// Quantas vezes o cliente devolve o custo de aquisição.
+	measure LTV/CAC = DIVIDE ( [LTV], [CAC] )
+		formatString: 0.0\x
+		displayFolder: Aquisição
+		lineageTag: 439a4ec5-3b50-4840-921f-f0dc4398555a
+
+	/// Meses de ARPA para pagar o CAC.
+	measure 'Payback do CAC (meses)' = DIVIDE ( [CAC], [ARPA] )
+		formatString: 0.0
+		displayFolder: Aquisição
+		lineageTag: 97e16b78-3a0f-4dbb-8b84-f22c0cc4917a
+
+	/// Valor anual das oportunidades abertas no primeiro dia do trimestre.
+	measure 'Pipeline no início' = SUM ( 'Pipeline no início do trimestre'[Valor] )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: d0830bf2-1bc6-4d7f-bd6b-772eff0e9d21
+
+	/// Pipeline do primeiro dia ponderado pela probabilidade da etapa no CRM.
+	measure 'Forecast A (só pipeline)' =
+			SUMX ( 'Pipeline no início do trimestre',
+			    'Pipeline no início do trimestre'[Valor] * 'Pipeline no início do trimestre'[Probabilidade do CRM] )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: 766c5f88-f295-42f3-b87c-f59caaee4ac7
+
+	/// Valor anual das oportunidades ganhas no período (pela data de fechamento).
+	measure 'Receita ganha' = CALCULATE ( SUM ( Oportunidades[Valor] ), Oportunidades[Etapa] = "Fechada Ganha" )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: 457cb363-4603-42e2-8cca-47677ea4d3e7
+
+	/// Parte da receita ganha que foi criada e fechada dentro do mesmo trimestre.
+	measure 'Ganha que nasceu no trimestre' = CALCULATE ( [Receita ganha], Oportunidades[Nasceu e fechou no trimestre] = TRUE () )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: ce2a9753-064b-486f-8ac8-8c018dcb9e97
+
+	/// O que o pipeline do primeiro dia não enxerga, estimado pelo histórico.
+	measure 'Linha de base' =
+			-- média do que nasceu e fechou dentro do trimestre nos 4 trimestres anteriores
+			VAR tri = MAX ( Calendario[Trimestre] )
+			VAR anteriores =
+			    CALCULATETABLE ( VALUES ( Calendario[Trimestre] ), REMOVEFILTERS ( Calendario ),
+			        Calendario[Trimestre] < tri, Calendario[Trimestre] >= EDATE ( tri, -12 ) )
+			RETURN
+			    IF ( COUNTROWS ( anteriores ) = 4,
+			        AVERAGEX ( anteriores,
+			            VAR t = Calendario[Trimestre]
+			            RETURN CALCULATE ( [Ganha que nasceu no trimestre], REMOVEFILTERS ( Calendario ), Calendario[Trimestre] = t ) ) )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: f104fe65-0491-48e9-b177-f5ce288af2bf
+
+	/// Forecast A mais a linha de base.
+	measure 'Forecast B (pipeline + linha de base)' =
+			VAR base = [Linha de base]
+			RETURN
+			    IF ( NOT ISBLANK ( base ), [Forecast A (só pipeline)] + base )
+		formatString: \R\$ #,0
+		displayFolder: Pipeline e forecast
+		lineageTag: d12a9b2f-9ae9-4840-9dca-dbb9db691a78
+
+	/// 1 menos o erro absoluto do forecast sobre a receita ganha.
+	measure 'Acurácia do forecast A' =
+			VAR ganho = [Receita ganha]
+			VAR previsto = [Forecast A (só pipeline)]
+			RETURN
+			    -- sem pipeline no primeiro dia (2023 T1) não houve forecast: vazio, e não acurácia zero
+			    IF ( ganho > 0 && NOT ISBLANK ( previsto ), 1 - DIVIDE ( ABS ( previsto - ganho ), ganho ) )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: 3a166eae-0e15-425e-bc68-2ac780a67705
+
+	/// 1 menos o erro absoluto do forecast B sobre a receita ganha.
+	measure 'Acurácia do forecast B' =
+			VAR ganho = [Receita ganha]
+			VAR previsto = [Forecast B (pipeline + linha de base)]
+			RETURN
+			    IF ( ganho > 0 && NOT ISBLANK ( previsto ), 1 - DIVIDE ( ABS ( previsto - ganho ), ganho ) )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: 55c2d54f-9016-4173-8a16-9e82e7ff839b
+
+	/// Média da acurácia do forecast A de 2024 T1 a 2026 T3.
+	measure 'Acurácia média A' =
+			-- janela de avaliação: de 2024 T1 (o primeiro com 4 trimestres anteriores para a linha de base)
+			-- a 2026 T3 (o último completo)
+			VAR trimestres =
+			    CALCULATETABLE ( VALUES ( Calendario[Trimestre] ), REMOVEFILTERS ( Calendario ), Calendario[Trimestre] >= DATE ( 2024, 1, 1 ), Calendario[Trimestre] <= DATE ( 2026, 7, 1 ) )
+			RETURN
+			    AVERAGEX (
+			        trimestres,
+			        VAR t = Calendario[Trimestre]
+			        RETURN CALCULATE ( [Acurácia do forecast A], REMOVEFILTERS ( Calendario ), Calendario[Trimestre] = t )
+			    )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: b88c2e18-0380-4176-9eb3-1a3cf16850f8
+
+	/// Média da acurácia do forecast B de 2024 T1 a 2026 T3.
+	measure 'Acurácia média B' =
+			-- janela de avaliação: de 2024 T1 (o primeiro com 4 trimestres anteriores para a linha de base)
+			-- a 2026 T3 (o último completo)
+			VAR trimestres =
+			    CALCULATETABLE ( VALUES ( Calendario[Trimestre] ), REMOVEFILTERS ( Calendario ), Calendario[Trimestre] >= DATE ( 2024, 1, 1 ), Calendario[Trimestre] <= DATE ( 2026, 7, 1 ) )
+			RETURN
+			    AVERAGEX (
+			        trimestres,
+			        VAR t = Calendario[Trimestre]
+			        RETURN CALCULATE ( [Acurácia do forecast B], REMOVEFILTERS ( Calendario ), Calendario[Trimestre] = t )
+			    )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: a36f9fb5-bb42-4f9e-9bc6-4123ac2087a1
+
+	/// Pipeline do primeiro dia ÷ receita ganha no trimestre.
+	measure 'Cobertura do pipeline' = DIVIDE ( [Pipeline no início], [Receita ganha] )
+		formatString: 0.00\x
+		displayFolder: Pipeline e forecast
+		lineageTag: a5cdc318-c5c2-4714-85b8-e8ff8155124b
+
+	/// Média da cobertura de 2024 T1 a 2026 T3.
+	measure 'Cobertura média' =
+			-- janela de avaliação: de 2024 T1 (o primeiro com 4 trimestres anteriores para a linha de base)
+			-- a 2026 T3 (o último completo)
+			VAR trimestres =
+			    CALCULATETABLE ( VALUES ( Calendario[Trimestre] ), REMOVEFILTERS ( Calendario ), Calendario[Trimestre] >= DATE ( 2024, 1, 1 ), Calendario[Trimestre] <= DATE ( 2026, 7, 1 ) )
+			RETURN
+			    AVERAGEX (
+			        trimestres,
+			        VAR t = Calendario[Trimestre]
+			        RETURN CALCULATE ( [Cobertura do pipeline], REMOVEFILTERS ( Calendario ), Calendario[Trimestre] = t )
+			    )
+		formatString: 0.00\x
+		displayFolder: Pipeline e forecast
+		lineageTag: 4beef3d0-4e04-4393-82b5-7f0bdb3737fa
+
+	/// Das oportunidades fechadas que passaram pela etapa, quantas foram ganhas.
+	measure 'Taxa real de ganho' = DIVIDE ( SUM ( 'Calibração das etapas'[Ganharam] ), SUM ( 'Calibração das etapas'[Passaram] ) )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: 718f89d7-2b79-4991-9cab-4514f4287329
+
+	/// Probabilidade da etapa configurada no CRM do projeto 02.
+	measure 'Probabilidade no CRM' = MAX ( 'Calibração das etapas'[Probabilidade do CRM] )
+		formatString: 0%
+		displayFolder: Pipeline e forecast
+		lineageTag: c8e1c424-b362-4ad4-95ec-8596fb3c8696
+
+	column Coluna
+		dataType: string
+		isHidden
+		lineageTag: 16ca1a70-8f43-43a6-8054-ab814b54e460
+		summarizeBy: none
+		sourceColumn: Coluna
+
+	partition Medidas = m
+		mode: import
+		source = #table(type table [Coluna = text], {})
+

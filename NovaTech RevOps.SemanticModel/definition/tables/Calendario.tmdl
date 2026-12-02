@@ -1,0 +1,80 @@
+table Calendario
+	lineageTag: de417b32-1228-4588-9ba0-579ee40563b6
+	dataCategory: Time
+
+	column Data
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		lineageTag: ef39269b-c558-45ec-8d22-24312bf10bb2
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Ano
+		dataType: int64
+		lineageTag: 89bdcf7b-b043-4153-a517-74547991d365
+		summarizeBy: none
+		sourceColumn: Ano
+
+	column Mês
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: cb0bb348-4c95-4725-a9ca-d8c5c00fec89
+		summarizeBy: none
+		sourceColumn: Mês
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Rótulo do mês'
+		dataType: string
+		lineageTag: d5e57645-4c53-4ef3-8062-630622d25a9b
+		summarizeBy: none
+		sourceColumn: Rótulo do mês
+		sortByColumn: Mês
+
+	column Trimestre
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 61900f11-8141-45c9-9d60-35e1bdfb3307
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Rótulo do trimestre'
+		dataType: string
+		lineageTag: 3ba39997-54eb-495f-9917-c5999e5b13db
+		summarizeBy: none
+		sourceColumn: Rótulo do trimestre
+		sortByColumn: Trimestre
+
+	column 'Trimestre completo'
+		dataType: boolean
+		lineageTag: b7c93242-bdfe-4770-8f92-176decd64372
+		summarizeBy: none
+		sourceColumn: Trimestre completo
+
+	partition Calendario = m
+		mode: import
+		source =
+				let
+				    // o gerador vai de jan/2023 a 30/11/2026
+				    Inicio = #date(2023, 1, 1),
+				    Fim = #date(2026, 11, 30),
+				    Datas = List.Dates(Inicio, Duration.Days(Fim - Inicio) + 1, #duration(1, 0, 0, 0)),
+				    Tabela = Table.FromList(Datas, Splitter.SplitByNothing(), type table [Data = date]),
+				    Ano = Table.AddColumn(Tabela, "Ano", each Date.Year([Data]), Int64.Type),
+				    Mes = Table.AddColumn(Ano, "Mês", each Date.StartOfMonth([Data]), type date),
+				    RotuloMes = Table.AddColumn(Mes, "Rótulo do mês", each
+				        {"jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"}{Date.Month([Data]) - 1}
+				        & " " & Text.From(Date.Year([Data])), type text),
+				    Tri = Table.AddColumn(RotuloMes, "Trimestre", each Date.StartOfQuarter([Data]), type date),
+				    RotuloTri = Table.AddColumn(Tri, "Rótulo do trimestre", each
+				        Text.From(Date.Year([Data])) & " T" & Text.From(Date.QuarterOfYear([Data])), type text),
+				    // 2026 T4 só tem outubro e novembro: os gráficos por trimestre mostram só os completos
+				    Completo = Table.AddColumn(RotuloTri, "Trimestre completo", each Date.AddMonths([Trimestre], 3) <= Date.AddDays(Fim, 1), type logical)
+				in
+				    Completo
+

@@ -1,0 +1,48 @@
+table Faturas
+	lineageTag: a0019f74-4f46-4b8c-9649-0abe496a23fc
+
+	column 'ID da fatura'
+		dataType: string
+		lineageTag: 7ae28511-4ef2-43a9-8d48-a559c7ba80ac
+		summarizeBy: none
+		sourceColumn: ID da fatura
+
+	column 'ID do cliente'
+		dataType: string
+		lineageTag: 9895fd17-07d6-4031-98e0-b742e0cc8a62
+		summarizeBy: none
+		sourceColumn: ID do cliente
+
+	column Data
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b3ef4c4b-aeb9-425c-b035-7ee326314ddf
+		summarizeBy: none
+		sourceColumn: Data
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Valor
+		dataType: double
+		formatString: \R\$ #,0
+		lineageTag: 82d5fbad-997c-4839-aa48-9507aca45865
+		summarizeBy: sum
+		sourceColumn: Valor
+
+	column Situação
+		dataType: string
+		lineageTag: 20fb4a8e-7f62-44ec-9535-6eceac49da95
+		summarizeBy: none
+		sourceColumn: Situação
+
+	partition Faturas = m
+		mode: import
+		source =
+				let
+				    Fonte = Table.TransformColumnTypes(LerCsv("invoices"),
+				        {{"invoice_date", type date}, {"amount", type number}}, "en-US"),
+				    Nomes = Table.RenameColumns(Fonte, {{"invoice_id", "ID da fatura"}, {"account_id", "ID do cliente"},
+				        {"invoice_date", "Data"}, {"amount", "Valor"}, {"status", "Situação"}})
+				in
+				    Nomes
+

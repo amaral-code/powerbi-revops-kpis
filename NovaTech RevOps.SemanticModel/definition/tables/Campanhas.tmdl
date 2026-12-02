@@ -1,0 +1,53 @@
+table Campanhas
+	lineageTag: 5219a810-88b0-426d-9b3d-7a3fa7a4c768
+
+	column 'ID da campanha'
+		dataType: string
+		lineageTag: 7895c741-8873-4a8c-89da-b30956b4bae0
+		summarizeBy: none
+		sourceColumn: ID da campanha
+
+	column Canal
+		dataType: string
+		lineageTag: ab1d9d9e-beb6-4c95-94c1-7db8e9f3ab73
+		summarizeBy: none
+		sourceColumn: Canal
+
+	column Início
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 02b329a7-4b3d-47bf-bf7c-b1b7489742b6
+		summarizeBy: none
+		sourceColumn: Início
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Fim
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 54ad741d-9db5-434e-b12b-23f9b567eb0a
+		summarizeBy: none
+		sourceColumn: Fim
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Custo
+		dataType: double
+		formatString: \R\$ #,0
+		lineageTag: a1b37f9f-6a51-474c-ba95-336514c155b5
+		summarizeBy: sum
+		sourceColumn: Custo
+
+	partition Campanhas = m
+		mode: import
+		source =
+				let
+				    Fonte = Table.TransformColumnTypes(LerCsv("campaigns"),
+				        {{"start_date", type date}, {"end_date", type date}, {"cost", type number}}, "en-US"),
+				    Canal = Table.AddColumn(Fonte, "Canal", each RotuloCanal([channel]), type text),
+				    Colunas = Table.SelectColumns(Canal, {"campaign_id", "Canal", "start_date", "end_date", "cost"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"campaign_id", "ID da campanha"}, {"start_date", "Início"},
+				        {"end_date", "Fim"}, {"cost", "Custo"}})
+				in
+				    Nomes
+

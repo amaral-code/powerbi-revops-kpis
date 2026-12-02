@@ -1,0 +1,75 @@
+table Oportunidades
+	lineageTag: a77a938b-0989-4714-9280-f99c6f8ea794
+
+	column 'ID da oportunidade'
+		dataType: string
+		lineageTag: 0b2c5be7-0698-486a-83f0-a11d15be7670
+		summarizeBy: none
+		sourceColumn: ID da oportunidade
+
+	column 'ID do cliente'
+		dataType: string
+		lineageTag: 1c38daf5-ded0-4ad9-9429-05a4dba91859
+		summarizeBy: none
+		sourceColumn: ID do cliente
+
+	column Tipo
+		dataType: string
+		lineageTag: 98e629b1-6254-4fde-a711-4c9b93ea2f57
+		summarizeBy: none
+		sourceColumn: Tipo
+
+	column 'Criada em'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: f6d66172-b42f-4634-914b-d874646a9b6a
+		summarizeBy: none
+		sourceColumn: Criada em
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Etapa
+		dataType: string
+		lineageTag: f98fa267-024c-489d-ba57-01ff765847b2
+		summarizeBy: none
+		sourceColumn: Etapa
+
+	column 'Fechada em'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 3cd20bcd-26e4-4ae8-8270-27aefab09657
+		summarizeBy: none
+		sourceColumn: Fechada em
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Valor
+		dataType: double
+		formatString: \R\$ #,0
+		lineageTag: f04ded14-d7ad-40f4-80ef-b48e73868656
+		summarizeBy: sum
+		sourceColumn: Valor
+
+	column 'Nasceu e fechou no trimestre'
+		dataType: boolean
+		lineageTag: a97d8d67-7630-4bf2-9c8a-cd2d49dfe95b
+		summarizeBy: none
+		sourceColumn: Nasceu e fechou no trimestre
+
+	partition Oportunidades = m
+		mode: import
+		source =
+				let
+				    Fonte = Table.TransformColumnTypes(LerCsv("opportunities"),
+				        {{"created_date", type date}, {"closed_date", type date}, {"amount", type number}}, "en-US"),
+				    Tipo = Table.AddColumn(Fonte, "Tipo", each if [type] = "expansao" then "Expansão" else "Novo negócio", type text),
+				    // o que nasce e fecha no mesmo trimestre não está no pipeline do primeiro dia: é a linha de base do forecast
+				    Nasceu = Table.AddColumn(Tipo, "Nasceu e fechou no trimestre", each
+				        [closed_date] <> null and Date.StartOfQuarter([created_date]) = Date.StartOfQuarter([closed_date]), type logical),
+				    Colunas = Table.SelectColumns(Nasceu, {"opportunity_id", "account_id", "Tipo", "created_date", "stage",
+				        "closed_date", "amount", "Nasceu e fechou no trimestre"}),
+				    Nomes = Table.RenameColumns(Colunas, {{"opportunity_id", "ID da oportunidade"}, {"account_id", "ID do cliente"},
+				        {"created_date", "Criada em"}, {"stage", "Etapa"}, {"closed_date", "Fechada em"}, {"amount", "Valor"}})
+				in
+				    Nomes
+

@@ -1,0 +1,67 @@
+table 'Pipeline no início do trimestre'
+	lineageTag: ca93af51-87be-4747-b9c2-dba8cd75f8f6
+
+	column 'ID da oportunidade'
+		dataType: string
+		lineageTag: 6d203924-d0ff-4b00-899a-65ec3d77440b
+		summarizeBy: none
+		sourceColumn: ID da oportunidade
+
+	column Valor
+		dataType: double
+		formatString: \R\$ #,0
+		lineageTag: afd3e069-a926-4c81-8097-3d8b792714bc
+		summarizeBy: sum
+		sourceColumn: Valor
+
+	column Etapa
+		dataType: string
+		lineageTag: f61a9309-45be-4a31-9ce2-b5fe2a892a76
+		summarizeBy: none
+		sourceColumn: Etapa
+
+	column Trimestre
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: b1cc0557-d6b4-41ad-bf81-a30b55b23c71
+		summarizeBy: none
+		sourceColumn: Trimestre
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Probabilidade do CRM'
+		dataType: double
+		formatString: 0%
+		lineageTag: b80d7748-9278-4714-b2ef-9f3cdd8a2731
+		summarizeBy: none
+		sourceColumn: Probabilidade do CRM
+
+	partition 'Pipeline no início do trimestre' = m
+		mode: import
+		source =
+				let
+				    // foto do pipeline no primeiro dia de cada trimestre, reconstruída pelo histórico de etapas:
+				    // é o que o gerente via quando fez o forecast, e não a etapa de hoje
+				    Oportunidades = Table.TransformColumnTypes(LerCsv("opportunities"),
+				        {{"created_date", type date}, {"closed_date", type date}, {"amount", type number}}, "en-US"),
+				    Historico = Table.TransformColumnTypes(LerCsv("opportunity_stage_history"), {{"entered_date", type date}}, "en-US"),
+				    Trimestres = List.Generate(() => #date(2023, 1, 1), each _ <= #date(2026, 10, 1), each Date.AddMonths(_, 3)),
+				    Fotos = List.Transform(Trimestres, (dia) =>
+				        let
+				            Abertas = Table.SelectRows(Oportunidades, each
+				                [created_date] < dia and ([closed_date] = null or [closed_date] >= dia)),
+				            Antes = Table.SelectRows(Historico, each [entered_date] < dia),
+				            Etapa = Table.Group(Antes, {"opportunity_id"},
+				                {{"Etapa", each Table.Max(_, "entered_date")[stage], type text}}),
+				            Juntas = Table.NestedJoin(Abertas, {"opportunity_id"}, Etapa, {"opportunity_id"}, "e", JoinKind.LeftOuter),
+				            ComEtapa = Table.ExpandTableColumn(Juntas, "e", {"Etapa"}),
+				            Colunas = Table.SelectColumns(ComEtapa, {"opportunity_id", "amount", "Etapa"})
+				        in
+				            Table.AddColumn(Colunas, "Trimestre", each dia, type date)),
+				    Tudo = Table.Combine(Fotos),
+				    Probabilidade = Table.AddColumn(Tudo, "Probabilidade do CRM", each
+				        Record.FieldOrDefault(Probabilidades, [Etapa], null), type number),
+				    Nomes = Table.RenameColumns(Probabilidade, {{"opportunity_id", "ID da oportunidade"}, {"amount", "Valor"}})
+				in
+				    Nomes
+
