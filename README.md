@@ -1,5 +1,7 @@
 # Painel de RevOps no Power BI · NovaTech
 
+[![CI](https://github.com/amaral-code/powerbi-revops-kpis/actions/workflows/ci.yml/badge.svg)](https://github.com/amaral-code/powerbi-revops-kpis/actions/workflows/ci.yml) [![Release](https://github.com/amaral-code/powerbi-revops-kpis/actions/workflows/release.yml/badge.svg)](https://github.com/amaral-code/powerbi-revops-kpis/actions/workflows/release.yml) [![Versão](https://img.shields.io/github/v/release/amaral-code/powerbi-revops-kpis)](https://github.com/amaral-code/powerbi-revops-kpis/releases)
+
 [English below](#english)
 
 Painel executivo de receita da NovaTech, uma SaaS B2B fictícia: **MRR, churn, LTV, CAC, LTV/CAC, cobertura de pipeline e acurácia do forecast**. Modelagem no Power Query, 28 medidas em DAX e 3 páginas, tudo versionado como texto (projeto `.pbip`: TMDL e PBIR). É o projeto 11 da série e usa os dados do [gerador](https://github.com/amaral-code/novatech-data-generator) (01, v1.1.0).
@@ -61,6 +63,16 @@ pytest -q                            # 77 testes
 python -m revops metricas            # números de 2026 T3
 python -m revops conferir            # com o painel aberto no Power BI Desktop (Windows)
 ```
+
+## CI/CD
+
+| Workflow | Quando | O que faz |
+| --- | --- | --- |
+| CI (`ci.yml`) | push e pull request | lint com ruff; testes do modelo, do relatório e da referência em pandas |
+| Release (`release.yml`) | tag `v*` | roda os testes de novo, gera o projeto .pbip com os dados e o PDF do painel e publica a release sozinho |
+| Dependabot | todo mês | pull request para atualizar actions e dependências; o CI decide se entra |
+
+Nova versão: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
 ## Estrutura
 
