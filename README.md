@@ -57,7 +57,7 @@ Referência e testes (sem Power BI):
 python -m venv .venv
 source .venv/Scripts/activate        # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                            # 69 testes
+pytest -q                            # 70 testes
 python -m revops metricas            # números de 2026 T3
 python -m revops conferir            # com o painel aberto no Power BI Desktop (Windows)
 ```
