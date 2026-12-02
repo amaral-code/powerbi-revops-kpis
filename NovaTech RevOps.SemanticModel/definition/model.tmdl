@@ -7,6 +7,7 @@ model Model
 	dataAccessOptions
 		legacyRedirects
 		returnErrorValuesAsNull
+		fastCombine
 
 annotation PBI_QueryOrder = ["FonteDados", "LerCsv", "Probabilidades", "RotuloCanal", "Medidas", "Calendario", "Faturas", "Clientes", "Campanhas", "Canais", "Oportunidades", "Pipeline no início do trimestre", "Calibração das etapas"]
 

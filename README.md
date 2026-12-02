@@ -49,7 +49,7 @@ O PDF das 3 páginas está em [`docs/NovaTech RevOps.pdf`](docs/NovaTech%20RevOp
 ## Como usar
 
 1. Instale o [Power BI Desktop](https://www.microsoft.com/power-platform/products/power-bi/desktop) (gratuito, Windows).
-2. Abra `NovaTech RevOps.pbip` e clique em **Atualizar**. O parâmetro `FonteDados` lê os CSVs deste repositório no GitHub (acesso anônimo). Para ler de uma pasta local, troque o parâmetro pelo caminho da pasta `dados`, terminado em `\`.
+2. Abra `NovaTech RevOps.pbip` e clique em **Atualizar**. O parâmetro `FonteDados` lê os CSVs deste repositório no GitHub: na primeira vez, o Power BI pergunta como acessar a web, e a resposta é **Anônimo**. O arquivo ignora os níveis de privacidade (os dados são públicos), então não aparece a pergunta de privacidade a cada atualização. Para ler de uma pasta local, troque o parâmetro pelo caminho da pasta `dados`, terminado em `\`.
 
 Referência e testes (sem Power BI):
 
@@ -87,7 +87,7 @@ Executive revenue dashboard for NovaTech, a fictional B2B SaaS: **MRR, churn, LT
 
 **Result.** In 2026 Q3: MRR R$ 872,197, 366 customers, 1.89% monthly churn (12-month window), LTV R$ 125,951, CAC R$ 1,477, LTV/CAC 85.3x. Three recommendations: (1) **add the baseline to the forecast**: 45% of won revenue is created and closed within the quarter, so first-day pipeline covers only 1.02x of it; accuracy goes from **33% to 74%**; (2) **recalibrate CRM stage probabilities**: every stage wins more than configured (Qualification 39% vs 10%); (3) **review event spend**: 38% of media spend at a CAC of R$ 11,121, 32x referrals. Limits: CAC is media-only (no sales payroll in the data), LTV is revenue-based (no margin), coverage is against actuals (no quota).
 
-**How to use.** Open `NovaTech RevOps.pbip` in Power BI Desktop (free) and click Refresh: the `FonteDados` parameter reads the CSVs from this GitHub repository.
+**How to use.** Open `NovaTech RevOps.pbip` in Power BI Desktop (free) and click Refresh: the `FonteDados` parameter reads the CSVs from this GitHub repository (choose **Anonymous** the first time).
 
 ## Licença · License
 

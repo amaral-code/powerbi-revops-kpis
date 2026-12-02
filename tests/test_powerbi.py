@@ -136,3 +136,9 @@ def test_conferencia_compara_vazio_e_numero():
     assert igual(None, float("nan")) and igual(1.0, 1.0 + 1e-12) and not igual(None, 0.0) and not igual(1.0, 1.01)
     texto = relatorio_md([("g", "a", 1, 1, True), ("g", "b", 2, 3, False)])
     assert "**1 de 2 números iguais.**" in texto and "| g | b | 2 | 3 |" in texto
+
+
+def test_arquivo_ignora_niveis_de_privacidade():
+    # sem isso o Power BI pede o nível de privacidade do GitHub a cada atualização, porque o
+    # Clientes e a foto do pipeline juntam CSVs diferentes; os dados são públicos
+    assert "\t\tfastCombine" in (MODELO / "model.tmdl").read_text(encoding="utf-8")
