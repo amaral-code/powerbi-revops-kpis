@@ -1,0 +1,8 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Power BI: cache de dados e assinatura local de cada máquina (o modelo e o relatório são o texto ao lado)
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
