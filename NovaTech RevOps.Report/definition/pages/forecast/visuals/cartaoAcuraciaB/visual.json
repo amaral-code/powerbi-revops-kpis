@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "cartaoAcuraciaB",
   "position": {
-    "x": 440,
+    "x": 338,
     "y": 130,
     "z": 0,
     "height": 150,
-    "width": 380,
+    "width": 285,
     "tabOrder": 0
   },
   "visual": {

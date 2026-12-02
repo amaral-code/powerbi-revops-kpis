@@ -75,6 +75,20 @@
               },
               "queryRef": "Medidas.Forecast B (pipeline + linha de base)",
               "nativeQueryRef": "Forecast B (pipeline + linha de base)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Forecast C (histórico + linha de base)"
+                }
+              },
+              "queryRef": "Medidas.Forecast C (histórico + linha de base)",
+              "nativeQueryRef": "Forecast C (histórico + linha de base)"
             }
           ]
         }

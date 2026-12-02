@@ -30,7 +30,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Forecast feito no primeiro dia de cada trimestre. A: pipeline ponderado pela etapa. B: A + o que nasce e fecha dentro do trimestre (média dos 4 anteriores).",
+                    "value": "Forecast feito no primeiro dia de cada trimestre. A: pipeline × probabilidade da etapa no CRM. B: A + o que nasce e fecha no trimestre (média dos 4 anteriores). C: pipeline × taxa de ganho do histórico + o mesmo do B.",
                     "textStyle": {
                       "fontSize": "12pt"
                     }

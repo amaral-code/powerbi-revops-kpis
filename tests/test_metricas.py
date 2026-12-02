@@ -59,7 +59,7 @@ def test_foto_do_pipeline_nao_usa_o_futuro(d):
 
 def test_forecast_b_acerta_mais_que_o_a(d):
     r = M.resumo(d)
-    assert round(r["acuracia_a"], 2) == 0.33 and round(r["acuracia_b"], 2) == 0.74
+    assert round(r["acuracia_a"], 2) == 0.33 and round(r["acuracia_b"], 2) == 0.74 and round(r["acuracia_c"], 2) == 0.87
     assert round(r["nasceu_no_tri"], 2) == 0.45 and round(r["cobertura_media"], 2) == 1.02
 
 
@@ -75,3 +75,15 @@ def test_probabilidade_do_crm_subestima_todas_as_etapas(d):
     c = M.calibracao(d)
     assert (c["taxa_real"] > c["probabilidade_crm"]).all()
     assert c["taxa_real"].round(3).tolist() == [0.388, 0.484, 0.613, 0.813]
+
+
+def test_forecast_c_so_usa_o_que_ja_tinha_fechado(d):
+    # a taxa da etapa no trimestre vem só das oportunidades fechadas antes do primeiro dia dele
+    s = M.snapshot(d)
+    p = M._passagens(d)
+    t = pd.Timestamp("2025-01-01")
+    esperado = p[p["fechou"] < t].groupby("stage")["ganha"].mean()
+    linha = s[(s["tri"] == t)].drop_duplicates("etapa").set_index("etapa")["probabilidade_historica"]
+    assert linha.to_dict() == pytest.approx(esperado[linha.index].to_dict())
+    # e não a do período inteiro, que conhece o futuro
+    assert linha["Qualificação"] != pytest.approx(M.calibracao(d).loc["Qualificação", "taxa_real"])

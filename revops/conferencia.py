@@ -48,7 +48,7 @@ CONSULTAS = {
 EVALUATE CALCULATETABLE ( ROW (
     "mrr", [MRR], "clientes_ativos", [Clientes ativos], "arpa", [ARPA], "churn_12m", [Churn mensal (12 meses)],
     "ltv", [LTV], "cac_tri", [CAC], "ltv_cac_tri", [LTV/CAC], "payback_tri", [Payback do CAC (meses)],
-    "novos_tri", [Novos clientes], "acuracia_a", [Acurácia média A], "acuracia_b", [Acurácia média B],
+    "novos_tri", [Novos clientes], "acuracia_a", [Acurácia média A], "acuracia_b", [Acurácia média B], "acuracia_c", [Acurácia média C],
     "cobertura_media", [Cobertura média] ), Calendario[Rótulo do trimestre] = "2026 T3" )""",
     "mensal": """
 EVALUATE SUMMARIZECOLUMNS ( Calendario[Mês],
@@ -57,8 +57,10 @@ EVALUATE SUMMARIZECOLUMNS ( Calendario[Mês],
 EVALUATE SUMMARIZECOLUMNS ( Calendario[Trimestre],
     "custo", [Custo de campanhas], "novos", [Novos clientes], "cac", [CAC], "ltv_cac", [LTV/CAC],
     "pipeline", [Pipeline no início], "forecast_a", [Forecast A (só pipeline)], "base", [Linha de base],
-    "forecast_b", [Forecast B (pipeline + linha de base)], "ganho", [Receita ganha],
-    "acuracia_a", [Acurácia do forecast A], "acuracia_b", [Acurácia do forecast B], "cobertura", [Cobertura do pipeline] )""",
+    "forecast_b", [Forecast B (pipeline + linha de base)], "forecast_c", [Forecast C (histórico + linha de base)],
+    "ganho", [Receita ganha],
+    "acuracia_a", [Acurácia do forecast A], "acuracia_b", [Acurácia do forecast B],
+    "acuracia_c", [Acurácia do forecast C], "cobertura", [Cobertura do pipeline] )""",
     "canal": """
 EVALUATE SUMMARIZECOLUMNS ( Canais[Canal], "custo", [Custo de campanhas], "novos", [Novos clientes], "cac", [CAC] )""",
     "calibracao": """
@@ -66,8 +68,8 @@ EVALUATE SUMMARIZECOLUMNS ( 'Calibração das etapas'[Etapa], "taxa_real", [Taxa
 }
 ROTULO = {"google_ads": "Google Ads", "linkedin_ads": "LinkedIn Ads", "email": "E-mail", "webinar": "Webinar",
           "evento": "Evento", "indicacao": "Indicação", "organico": "Orgânico"}
-COLUNAS_TRI = ("custo", "novos", "cac", "ltv_cac", "pipeline", "forecast_a", "base", "forecast_b", "ganho",
-               "acuracia_a", "acuracia_b", "cobertura")
+COLUNAS_TRI = ("custo", "novos", "cac", "ltv_cac", "pipeline", "forecast_a", "base", "forecast_b", "forecast_c",
+               "ganho", "acuracia_a", "acuracia_b", "acuracia_c", "cobertura")
 
 
 def referencia_trimestral(d) -> pd.DataFrame:

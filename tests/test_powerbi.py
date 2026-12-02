@@ -56,7 +56,7 @@ MEDIDAS = T["Medidas"]["medidas"]
 def test_modelo_tem_as_8_tabelas_e_a_de_medidas():
     assert set(T) == {"Medidas", "Calendario", "Faturas", "Clientes", "Campanhas", "Canais", "Oportunidades",
                       "Pipeline no início do trimestre", "Calibração das etapas"}
-    assert len(MEDIDAS) == 25
+    assert len(MEDIDAS) == 28
 
 
 @pytest.mark.parametrize("medida", sorted(MEDIDAS))
@@ -109,7 +109,7 @@ def test_paginas_cabem_no_canvas_e_nomes_unicos():
         assert p["x"] >= 0 and p["y"] >= 0 and p["x"] + p["width"] <= 1920 and p["y"] + p["height"] <= 1080, v["name"]
         assert (pagina, v["name"]) not in nomes
         nomes.add((pagina, v["name"]))
-    assert len(nomes) == 25
+    assert len(nomes) == 26
     ordem = json.loads((PAGINAS / "pages.json").read_text(encoding="utf-8"))["pageOrder"]
     assert ordem == ["executiva", "aquisicao", "forecast"]
 

@@ -1,6 +1,6 @@
 # Medidas do painel
 
-As 25 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma definição em pandas (`revops/metricas.py`), e `python -m revops conferir` compara as duas ([conferência](conferencia.md)). Valores no trimestre de referência, **2026 T3** (o último completo: o gerador vai até 30/11/2026).
+As 28 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma definição em pandas (`revops/metricas.py`), e `python -m revops conferir` compara as duas ([conferência](conferencia.md)). Valores no trimestre de referência, **2026 T3** (o último completo: o gerador vai até 30/11/2026).
 
 ## Receita
 
@@ -33,10 +33,13 @@ As 25 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma def
 | `Ganha que nasceu no trimestre` | parte da receita ganha criada e fechada dentro do mesmo trimestre | 45% de 2024 T1 a 2026 T3 |
 | `Linha de base` | média de `Ganha que nasceu no trimestre` nos 4 trimestres anteriores | R$ 471.696 (T3) |
 | `Forecast B (pipeline + linha de base)` | `Forecast A` + `Linha de base` | R$ 1.044.604 (T3) |
+| `Forecast C (histórico + linha de base)` | pipeline do primeiro dia × taxa de ganho da etapa nas oportunidades **já fechadas naquele dia**, + `Linha de base` | R$ 1.424.589 (T3) |
 | `Acurácia do forecast A` | 1 − \|forecast − ganho\| ÷ ganho | 29% (T3) |
 | `Acurácia do forecast B` | o mesmo, para o forecast B | 52% (T3) |
+| `Acurácia do forecast C` | o mesmo, para o forecast C | 72% (T3) |
 | `Acurácia média A` | média da acurácia A de 2024 T1 a 2026 T3 (11 trimestres) | **33%** |
 | `Acurácia média B` | média da acurácia B no mesmo período | **74%** |
+| `Acurácia média C` | média da acurácia C no mesmo período | **87%** |
 | `Cobertura do pipeline` | `Pipeline no início` ÷ `Receita ganha` | 0,91x (T3) |
 | `Cobertura média` | média da cobertura de 2024 T1 a 2026 T3 | 1,02x |
 | `Probabilidade no CRM` | probabilidade da etapa no CRM do projeto 02 (10, 25, 50, 75%) | |
@@ -52,4 +55,5 @@ As 25 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma def
 - **Forecast reconstruído no primeiro dia do trimestre.** A etapa de cada oportunidade é a do histórico de etapas naquele dia, e não a de hoje: é o que o gerente via quando fez a previsão. A tabela `Pipeline no início do trimestre` é essa foto, montada no Power Query para os 16 trimestres.
 - **A data prevista de fechamento não entra.** No gerador ela é igual à data real de fechamento em todas as oportunidades fechadas; usá-la para escolher o que fecha no trimestre seria usar o futuro. O forecast A pondera o pipeline aberto inteiro.
 - **Cobertura contra o realizado, e não contra uma meta.** O banco não tem cota de vendas. A cobertura diz quanto pipeline existia no primeiro dia para cada real ganho no trimestre.
-- **Avaliação de 2024 T1 a 2026 T3.** O forecast B precisa de 4 trimestres anteriores para a linha de base, e 2026 T4 está incompleto.
+- **A probabilidade do forecast C não conhece o futuro.** Para cada trimestre, a taxa de ganho da etapa vem só das oportunidades que fecharam antes do primeiro dia dele (coluna `Probabilidade do histórico`). A taxa do período inteiro, a da tabela de calibração, já sabe como terminaram as oportunidades daquele trimestre: com ela o forecast acertaria 88%, um ponto a mais que o número honesto.
+- **Avaliação de 2024 T1 a 2026 T3.** Os forecasts B e C precisam de 4 trimestres anteriores para a linha de base, e 2026 T4 está incompleto.

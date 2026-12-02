@@ -61,6 +61,20 @@
               },
               "queryRef": "Medidas.Acurácia do forecast B",
               "nativeQueryRef": "Acurácia do forecast B"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Medidas"
+                    }
+                  },
+                  "Property": "Acurácia do forecast C"
+                }
+              },
+              "queryRef": "Medidas.Acurácia do forecast C",
+              "nativeQueryRef": "Acurácia do forecast C"
             }
           ]
         }

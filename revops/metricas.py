@@ -84,12 +84,29 @@ def _etapa_em(d: dict, data: pd.Timestamp) -> pd.DataFrame:
     return abertas.set_index("opportunity_id").assign(etapa=etapa)
 
 
+def _passagens(d: dict) -> pd.DataFrame:
+    """Cada etapa aberta por onde passou uma oportunidade já fechada, com o resultado e a data do fechamento."""
+    o = d["opportunities"].set_index("opportunity_id")
+    fechadas = o[o["stage"].isin(["Fechada Ganha", "Fechada Perdida"])]
+    h = d["opportunity_stage_history"]
+    h = h[h["opportunity_id"].isin(fechadas.index) & h["stage"].isin(PROBABILIDADE)]
+    return h.assign(ganha=h["opportunity_id"].map(fechadas["stage"] == "Fechada Ganha"),
+                    fechou=h["opportunity_id"].map(fechadas["closed_date"]))
+
+
 def snapshot(d: dict) -> pd.DataFrame:
-    """O pipeline no primeiro dia de cada trimestre: uma linha por oportunidade aberta."""
+    """O pipeline no primeiro dia de cada trimestre: uma linha por oportunidade aberta.
+
+    probabilidade: a da etapa no CRM. probabilidade_historica: das oportunidades que passaram pela
+    etapa e fecharam ANTES daquele dia, quantas foram ganhas (só o que o gerente já podia saber).
+    """
+    passagens = _passagens(d)
     partes = []
     for tri in pd.period_range("2023Q1", "2026Q4", freq="Q").start_time:
         a = _etapa_em(d, tri)
-        partes.append(pd.DataFrame({"tri": tri, "valor": a["amount"], "etapa": a["etapa"]}))
+        taxa = passagens[passagens["fechou"] < tri].groupby("stage")["ganha"].mean()
+        partes.append(pd.DataFrame({"tri": tri, "valor": a["amount"], "etapa": a["etapa"],
+                                    "probabilidade_historica": a["etapa"].map(taxa)}))
     s = pd.concat(partes).reset_index()
     s["probabilidade"] = s["etapa"].map(PROBABILIDADE)
     return s
@@ -100,10 +117,11 @@ def forecast(d: dict) -> pd.DataFrame:
 
     A: só o pipeline ponderado pela probabilidade da etapa.
     B: A + linha de base, a média do que nasceu e foi ganho dentro do trimestre nos 4 anteriores.
+    C: pipeline ponderado pela taxa histórica da etapa (sem olhar o futuro) + linha de base.
     """
     s = snapshot(d)
-    t = s.assign(pond=s["valor"] * s["probabilidade"]).groupby("tri").agg(pipeline=("valor", "sum"),
-                                                                           ponderado=("pond", "sum"))
+    t = s.assign(pond=s["valor"] * s["probabilidade"], hist=s["valor"] * s["probabilidade_historica"]).groupby(
+        "tri").agg(pipeline=("valor", "sum"), ponderado=("pond", "sum"), ponderado_hist=("hist", "sum"))
     t = t.reindex(pd.period_range("2023Q1", "2026Q4", freq="Q").start_time, fill_value=0)
     o = d["opportunities"]
     g = o[o["stage"] == "Fechada Ganha"].assign(tri=lambda x: _tri(x["closed_date"]))
@@ -113,7 +131,8 @@ def forecast(d: dict) -> pd.DataFrame:
     t["base"] = t["nasceu_no_tri"].shift(1).rolling(4, min_periods=4).mean()
     t["forecast_a"] = t["ponderado"]
     t["forecast_b"] = t["ponderado"] + t["base"]
-    for k in ("a", "b"):
+    t["forecast_c"] = t["ponderado_hist"] + t["base"]
+    for k in ("a", "b", "c"):
         t[f"acuracia_{k}"] = 1 - (t[f"forecast_{k}"] - t["ganho"]).abs() / t["ganho"]
     t["cobertura"] = t["pipeline"] / t["ganho"]
     return t
@@ -121,12 +140,7 @@ def forecast(d: dict) -> pd.DataFrame:
 
 def calibracao(d: dict) -> pd.DataFrame:
     """Das oportunidades fechadas que passaram pela etapa, quantas foram ganhas, contra a probabilidade do CRM."""
-    o = d["opportunities"].set_index("opportunity_id")
-    fechadas = o[o["stage"].isin(["Fechada Ganha", "Fechada Perdida"])]
-    h = d["opportunity_stage_history"]
-    h = h[h["opportunity_id"].isin(fechadas.index)].drop_duplicates(["opportunity_id", "stage"])
-    h = h.assign(ganha=h["opportunity_id"].map(fechadas["stage"] == "Fechada Ganha"))
-    c = h[h["stage"].isin(PROBABILIDADE)].groupby("stage")["ganha"].agg(["size", "mean"])
+    c = _passagens(d).groupby("stage")["ganha"].agg(["size", "mean"])
     c.columns = ["passaram", "taxa_real"]
     c["probabilidade_crm"] = c.index.map(PROBABILIDADE)
     return c.loc[list(PROBABILIDADE)]
@@ -146,6 +160,7 @@ def resumo(d: dict | None = None) -> dict:
         "cac_tri": t.loc[q, "cac"], "ltv_cac_tri": t.loc[q, "ltv_cac"], "payback_tri": t.loc[q, "payback_meses"],
         "novos_tri": int(t.loc[q, "novos"]),
         "acuracia_a": av["acuracia_a"].mean(), "acuracia_b": av["acuracia_b"].mean(),
+        "acuracia_c": av["acuracia_c"].mean(),
         "cobertura_media": av["cobertura"].mean(),
         "nasceu_no_tri": (av["nasceu_no_tri"].sum() / av["ganho"].sum()),
     }

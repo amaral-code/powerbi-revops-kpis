@@ -1,29 +1,29 @@
 table 'Pipeline no início do trimestre'
-	lineageTag: ca93af51-87be-4747-b9c2-dba8cd75f8f6
+	lineageTag: 3fa99aba-7376-497e-a3ec-266d8d02ad37
 
 	column 'ID da oportunidade'
 		dataType: string
-		lineageTag: 6d203924-d0ff-4b00-899a-65ec3d77440b
+		lineageTag: 2d2a5b24-d503-4127-9a47-74dfb8b890e5
 		summarizeBy: none
 		sourceColumn: ID da oportunidade
 
 	column Valor
 		dataType: double
 		formatString: \R\$ #,0
-		lineageTag: afd3e069-a926-4c81-8097-3d8b792714bc
+		lineageTag: c17dc1f4-3239-4381-af26-4295de5475fc
 		summarizeBy: sum
 		sourceColumn: Valor
 
 	column Etapa
 		dataType: string
-		lineageTag: f61a9309-45be-4a31-9ce2-b5fe2a892a76
+		lineageTag: 6a0ae582-cfff-4285-adeb-6d6c123a3f85
 		summarizeBy: none
 		sourceColumn: Etapa
 
 	column Trimestre
 		dataType: dateTime
 		formatString: dd/mm/yyyy
-		lineageTag: b1cc0557-d6b4-41ad-bf81-a30b55b23c71
+		lineageTag: 4d338e8c-7b7a-4f38-a48a-c848426bd445
 		summarizeBy: none
 		sourceColumn: Trimestre
 
@@ -32,9 +32,16 @@ table 'Pipeline no início do trimestre'
 	column 'Probabilidade do CRM'
 		dataType: double
 		formatString: 0%
-		lineageTag: b80d7748-9278-4714-b2ef-9f3cdd8a2731
+		lineageTag: 5d8a70ef-5eca-4312-b593-1d020f1cc74b
 		summarizeBy: none
 		sourceColumn: Probabilidade do CRM
+
+	column 'Probabilidade do histórico'
+		dataType: double
+		formatString: 0%
+		lineageTag: d1709d33-e8ab-4851-8a43-b5b7e5136671
+		summarizeBy: none
+		sourceColumn: Probabilidade do histórico
 
 	partition 'Pipeline no início do trimestre' = m
 		mode: import
@@ -45,6 +52,12 @@ table 'Pipeline no início do trimestre'
 				    Oportunidades = Table.TransformColumnTypes(LerCsv("opportunities"),
 				        {{"created_date", type date}, {"closed_date", type date}, {"amount", type number}}, "en-US"),
 				    Historico = Table.TransformColumnTypes(LerCsv("opportunity_stage_history"), {{"entered_date", type date}}, "en-US"),
+				    // cada etapa aberta por onde passou uma oportunidade já fechada, com o resultado e a data do fechamento
+				    Fechadas = Table.SelectRows(Oportunidades, each [stage] = "Fechada Ganha" or [stage] = "Fechada Perdida"),
+				    ComResultado = Table.NestedJoin(Historico, {"opportunity_id"}, Fechadas, {"opportunity_id"}, "f", JoinKind.Inner),
+				    Passagens = Table.SelectRows(
+				        Table.ExpandTableColumn(ComResultado, "f", {"stage", "closed_date"}, {"Resultado", "Fechou em"}),
+				        each Record.HasFields(Probabilidades, [stage])),
 				    Trimestres = List.Generate(() => #date(2023, 1, 1), each _ <= #date(2026, 10, 1), each Date.AddMonths(_, 3)),
 				    Fotos = List.Transform(Trimestres, (dia) =>
 				        let
@@ -55,7 +68,14 @@ table 'Pipeline no início do trimestre'
 				                {{"Etapa", each Table.Max(_, "entered_date")[stage], type text}}),
 				            Juntas = Table.NestedJoin(Abertas, {"opportunity_id"}, Etapa, {"opportunity_id"}, "e", JoinKind.LeftOuter),
 				            ComEtapa = Table.ExpandTableColumn(Juntas, "e", {"Etapa"}),
-				            Colunas = Table.SelectColumns(ComEtapa, {"opportunity_id", "amount", "Etapa"})
+				            // taxa de ganho de cada etapa só com o que já tinha fechado naquele dia: sem olhar o futuro
+				            JaFechadas = Table.SelectRows(Passagens, each [Fechou em] < dia),
+				            Taxas = Table.Group(JaFechadas, {"stage"}, {{"Probabilidade do histórico", each
+				                List.Count(List.Select([Resultado], each _ = "Fechada Ganha")) / Table.RowCount(_), type number}}),
+				            ComTaxa = Table.ExpandTableColumn(
+				                Table.NestedJoin(ComEtapa, {"Etapa"}, Taxas, {"stage"}, "t", JoinKind.LeftOuter),
+				                "t", {"Probabilidade do histórico"}),
+				            Colunas = Table.SelectColumns(ComTaxa, {"opportunity_id", "amount", "Etapa", "Probabilidade do histórico"})
 				        in
 				            Table.AddColumn(Colunas, "Trimestre", each dia, type date)),
 				    Tudo = Table.Combine(Fotos),
