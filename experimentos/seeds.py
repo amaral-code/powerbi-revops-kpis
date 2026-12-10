@@ -44,11 +44,12 @@ def medir(seed: int) -> dict:
     inicio = campanha.map(d["campaigns"].set_index("campaign_id")["start_date"])
     coorte = M._tri(inicio[M.clientes(d).index]).value_counts()
     cac_coorte = t["custo"] / coorte
-    erro = (t["cac"] / cac_coorte - 1).loc["2024-01-01":"2026-04-01"]  # coortes completas
+    cac_calendario = t["custo"] / t["novos"]  # como era: custo do trimestre ÷ quem começou no trimestre
+    erro = (cac_calendario / cac_coorte - 1).loc["2024-01-01":"2026-04-01"]  # coortes completas
     q = M.ULTIMO_TRIMESTRE_COMPLETO
     linha["cac_erro_abs_mediano"] = round(float(erro.abs().median()), 3)
     linha["cac_erro_abs_max"] = round(float(erro.abs().max()), 3)
-    linha["cac_t3_painel"] = round(float(t.loc[q, "cac"]))
+    linha["cac_t3_calendario"] = round(float(cac_calendario[q]))
     linha["cac_t3_coorte_parcial"] = round(float(cac_coorte[q]))
     return linha
 
