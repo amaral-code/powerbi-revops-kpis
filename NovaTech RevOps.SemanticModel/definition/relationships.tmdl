@@ -26,3 +26,8 @@ relationship 264a0e38-7ef6-52ec-9e3b-21d3a9060169
 	fromColumn: Clientes.Canal
 	toColumn: Canais.Canal
 
+
+relationship 60d00463-1d4a-4a03-a1cc-88aeda3c5992
+	isActive: false
+	fromColumn: Clientes.'Início da campanha'
+	toColumn: Calendario.Data

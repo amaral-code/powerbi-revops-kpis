@@ -55,7 +55,8 @@ EVALUATE SUMMARIZECOLUMNS ( Calendario[Mês],
     "mrr", [MRR], "ativos", [Clientes ativos], "churn_12m", [Churn mensal (12 meses)], "ltv", [LTV] )""",
     "trimestral": """
 EVALUATE SUMMARIZECOLUMNS ( Calendario[Trimestre],
-    "custo", [Custo de campanhas], "novos", [Novos clientes], "cac", [CAC], "ltv_cac", [LTV/CAC],
+    "custo", [Custo de campanhas], "novos", [Novos clientes], "novos_campanha", [Novos clientes das campanhas],
+    "cac", [CAC], "ltv_cac", [LTV/CAC],
     "pipeline", [Pipeline no início], "forecast_a", [Forecast A (só pipeline)], "base", [Linha de base],
     "forecast_b", [Forecast B (pipeline + linha de base)], "forecast_c", [Forecast C (histórico + linha de base)],
     "ganho", [Receita ganha],
@@ -68,7 +69,7 @@ EVALUATE SUMMARIZECOLUMNS ( 'Calibração das etapas'[Etapa], "taxa_real", [Taxa
 }
 ROTULO = {"google_ads": "Google Ads", "linkedin_ads": "LinkedIn Ads", "email": "E-mail", "webinar": "Webinar",
           "evento": "Evento", "indicacao": "Indicação", "organico": "Orgânico"}
-COLUNAS_TRI = ("custo", "novos", "cac", "ltv_cac", "pipeline", "forecast_a", "base", "forecast_b", "forecast_c",
+COLUNAS_TRI = ("custo", "novos", "novos_campanha", "cac", "ltv_cac", "pipeline", "forecast_a", "base", "forecast_b", "forecast_c",
                "ganho", "acuracia_a", "acuracia_b", "acuracia_c", "cobertura")
 
 

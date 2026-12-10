@@ -51,12 +51,13 @@ def campos(obj):
 
 T = tabelas()
 MEDIDAS = T["Medidas"]["medidas"]
+TEXTO = {"Situação da coorte"}
 
 
 def test_modelo_tem_as_8_tabelas_e_a_de_medidas():
     assert set(T) == {"Medidas", "Calendario", "Faturas", "Clientes", "Campanhas", "Canais", "Oportunidades",
                       "Pipeline no início do trimestre", "Calibração das etapas"}
-    assert len(MEDIDAS) == 28
+    assert len(MEDIDAS) == 30
 
 
 @pytest.mark.parametrize("medida", sorted(MEDIDAS))
@@ -64,7 +65,8 @@ def test_medida_com_descricao_formato_e_pasta(medida):
     texto = T["Medidas"]["texto"]
     assert re.search(rf"/// .+\n\tmeasure '{re.escape(medida)}' =", texto) or \
         re.search(rf"/// .+\n\tmeasure {re.escape(medida)} =", texto), "sem descrição (///)"
-    assert "formatString:" in MEDIDAS[medida] and "displayFolder:" in MEDIDAS[medida]
+    # medida de texto não tem formato numérico
+    assert ("formatString:" in MEDIDAS[medida] or medida in TEXTO) and "displayFolder:" in MEDIDAS[medida]
 
 
 @pytest.mark.parametrize("medida", sorted(MEDIDAS))
@@ -85,7 +87,9 @@ def test_medidas_so_citam_o_que_existe():
 def test_relacoes_ligam_colunas_que_existem():
     texto = (MODELO / "relationships.tmdl").read_text(encoding="utf-8")
     pares = re.findall(r"(?:from|to)Column: (?:'([^']+)'|(\w+))\.(?:'([^']+)'|(\S+))", texto)
-    assert len(pares) == 14  # 7 relações
+    assert len(pares) == 16  # 8 relações
+    # só a do CAC fica inativa: a medida a liga com USERELATIONSHIP
+    assert texto.count("isActive: false") == 1 and "USERELATIONSHIP ( Clientes[Início da campanha]" in T["Medidas"]["texto"]
     for a, b, c, d in pares:
         assert (c or d) in T[a or b]["colunas"]
 

@@ -19,9 +19,11 @@ As 28 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma def
 | --- | --- | ---: |
 | `Custo de campanhas` | custo das campanhas que começaram no período | R$ 100.452 |
 | `Novos clientes` | clientes cuja primeira assinatura começou no período | 68 |
-| `CAC` | `Custo de campanhas` ÷ `Novos clientes` | R$ 1.477 |
-| `LTV/CAC` | `LTV` (do último mês) ÷ `CAC` | 85,3x |
-| `Payback do CAC (meses)` | `CAC` ÷ `ARPA` | 0,6 |
+| `Novos clientes das campanhas` | clientes cujo lead de origem veio das campanhas do período, quando quer que tenham assinado (relação inativa com `Início da campanha`) | 44 até 30/11 (coorte aberta) |
+| `CAC` | `Custo de campanhas` ÷ `Novos clientes das campanhas` | R$ 2.283, parcial |
+| `Situação da coorte` | "Coorte completa" quando o trimestre acabou há mais de 123 dias; o último cliente de uma campanha chegou 122 dias depois do fim do trimestre dela | em aberto |
+| `LTV/CAC` | `LTV` (do último mês) ÷ `CAC` | 55,2x |
+| `Payback do CAC (meses)` | `CAC` ÷ `ARPA` | 1,0 |
 
 ## Pipeline e forecast
 
@@ -49,11 +51,12 @@ As 28 medidas DAX da tabela `Medidas`, em três pastas. Cada uma tem a mesma def
 
 - **O cartão mostra o último mês do trimestre.** MRR, clientes e LTV são fotografias de um mês; o filtro de trimestre pega o último mês dele. Por isso o painel abre em 2026 T3 (setembro), e não em 2026 T4, que só tem outubro e novembro.
 - **Churn em janela de 12 meses.** É a taxa por mês do projeto 01 (saídas ÷ clientes-mês), calculada nos últimos 12 meses para um mês ruim não mudar o LTV pela metade. Só existe a partir de fev/2024, quando a janela fica cheia.
-- **LTV sem margem.** O banco não tem custo de servir o cliente, então o LTV é de receita. Com margem bruta de 70%, por exemplo, o LTV/CAC de 2026 T3 cairia de 85x para 60x.
-- **CAC só de mídia.** O custo é o das campanhas; o banco não tem salário de vendedor. É por isso que o LTV/CAC fica entre 24x e 85x desde 2024, muito acima do 3x de referência do mercado: o número certo para decidir é o CAC por canal, comparado entre canais.
+- **LTV sem margem.** O banco não tem custo de servir o cliente, então o LTV é de receita. Com margem bruta de 70%, por exemplo, o LTV/CAC de 2026 T3 cairia de 55x para 39x.
+- **CAC só de mídia.** O custo é o das campanhas; o banco não tem salário de vendedor. É por isso que o LTV/CAC fica entre 30x e 89x nas coortes completas desde 2024, muito acima do 3x de referência do mercado: o número certo para decidir é o CAC por canal, comparado entre canais.
 - **O cliente é do canal do lead que o trouxe** (`accounts.source_lead_id` → `leads.channel`), e a campanha é do canal dela. Todos os 562 clientes têm canal.
 - **Forecast reconstruído no primeiro dia do trimestre.** A etapa de cada oportunidade é a do histórico de etapas naquele dia, e não a de hoje: é o que o gerente via quando fez a previsão. A tabela `Pipeline no início do trimestre` é essa foto, montada no Power Query para os 16 trimestres.
 - **A data prevista de fechamento não entra.** No gerador ela é igual à data real de fechamento em todas as oportunidades fechadas; usá-la para escolher o que fecha no trimestre seria usar o futuro. O forecast A pondera o pipeline aberto inteiro.
 - **Cobertura contra o realizado, e não contra uma meta.** O banco não tem cota de vendas. A cobertura diz quanto pipeline existia no primeiro dia para cada real ganho no trimestre.
 - **A probabilidade do forecast C não conhece o futuro.** Para cada trimestre, a taxa de ganho da etapa vem só das oportunidades que fecharam antes do primeiro dia dele (coluna `Probabilidade do histórico`). A taxa do período inteiro, a da tabela de calibração, já sabe como terminaram as oportunidades daquele trimestre: com ela o forecast acertaria 88%, um ponto a mais que o número honesto.
 - **Avaliação de 2024 T1 a 2026 T3.** Os forecasts B e C precisam de 4 trimestres anteriores para a linha de base, e 2026 T4 está incompleto.
+- **CAC pela coorte, não pelo calendário.** Só 25% dos clientes assinam no trimestre em que o lead chegou (mediana de 67 dias). Dividir o custo do trimestre pelos clientes que começaram nele errava 25% na mediana dos trimestres completos (até 34%; em outras seeds, até 133%). O CAC agora divide o custo das campanhas pelos clientes que elas trouxeram. O preço: a coorte do último trimestre ainda está aberta, e o painel avisa no título dos cartões.

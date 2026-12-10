@@ -22,6 +22,15 @@ table Clientes
 		summarizeBy: none
 		sourceColumn: Canal
 
+	column 'Início da campanha'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 6907ed0c-8c53-4e7a-87f1-aa9a08e5f91f
+		summarizeBy: none
+		sourceColumn: Início da campanha
+
+		annotation UnderlyingDateTimeDataType = Date
+
 	column 'Assinaturas ativas'
 		dataType: int64
 		lineageTag: 826c46bb-ad97-4a5e-9a74-896e85c7cc4d
@@ -54,12 +63,16 @@ table Clientes
 				    ComConta = Table.NestedJoin(PorCliente, {"account_id"}, Contas, {"account_id"}, "conta", JoinKind.LeftOuter),
 				    Lead = Table.ExpandTableColumn(ComConta, "conta", {"source_lead_id"}),
 				    ComLead = Table.NestedJoin(Lead, {"source_lead_id"}, Leads, {"lead_id"}, "lead", JoinKind.LeftOuter),
-				    Codigo = Table.ExpandTableColumn(ComLead, "lead", {"channel"}),
-				    Canal = Table.AddColumn(Codigo, "Canal", each RotuloCanal([channel]), type text),
+				    Codigo = Table.ExpandTableColumn(ComLead, "lead", {"channel", "campaign_id"}),
+				    // a campanha que trouxe o lead paga este cliente no CAC, mesmo que ele assine meses depois
+				    Campanhas = Table.TransformColumnTypes(LerCsv("campaigns"), {{"start_date", type date}}, "en-US"),
+				    ComCampanha = Table.NestedJoin(Codigo, {"campaign_id"}, Campanhas, {"campaign_id"}, "campanha", JoinKind.LeftOuter),
+				    InicioCampanha = Table.ExpandTableColumn(ComCampanha, "campanha", {"start_date"}, {"Início da campanha"}),
+				    Canal = Table.AddColumn(InicioCampanha, "Canal", each RotuloCanal([channel]), type text),
 				    Churn = Table.AddColumn(Canal, "Mês do churn", each
 				        if [Assinaturas ativas] = 0 then Date.StartOfMonth([Fim]) else null, type nullable date),
 				    Nomes = Table.RenameColumns(Churn, {{"account_id", "ID do cliente"}}),
-				    Final = Table.SelectColumns(Nomes, {"ID do cliente", "Início", "Canal", "Assinaturas ativas", "Mês do churn"})
+				    Final = Table.SelectColumns(Nomes, {"ID do cliente", "Início", "Início da campanha", "Canal", "Assinaturas ativas", "Mês do churn"})
 				in
 				    Final
 

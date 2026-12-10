@@ -12,6 +12,9 @@ PROBABILIDADE = {"Qualificação": 0.10, "Descoberta": 0.25, "Proposta": 0.50, "
 # o gerador vai até 30/11/2026: o painel abre no último trimestre completo, 2026 T3 (mês de referência: setembro)
 ULTIMO_TRIMESTRE_COMPLETO = pd.Timestamp("2026-07-01")
 MES_DE_REFERENCIA = pd.Timestamp("2026-09-01")
+FIM_DOS_DADOS = pd.Timestamp("2026-11-30")
+# o último cliente de uma campanha chega até 122 dias depois do fim do trimestre dela: a coorte só fecha depois disso
+COORTE_FECHA_EM_DIAS = 123
 # o forecast precisa de 4 trimestres anteriores para a linha de base: avalia de 2024 T1 em diante
 AVALIACAO = (pd.Timestamp("2024-01-01"), ULTIMO_TRIMESTRE_COMPLETO)
 
@@ -31,6 +34,9 @@ def clientes(d: dict) -> pd.DataFrame:
                                     ativas=("status", lambda x: (x == "ativa").sum()))
     canal = d["accounts"].set_index("account_id")["source_lead_id"].map(d["leads"].set_index("lead_id")["channel"])
     c["canal"] = canal
+    # o trimestre da campanha que trouxe o lead: é ele que paga este cliente no CAC
+    campanha = d["accounts"].set_index("account_id")["source_lead_id"].map(d["leads"].set_index("lead_id")["campaign_id"])
+    c["tri_campanha"] = _tri(campanha.map(d["campaigns"].set_index("campaign_id")["start_date"]).reindex(c.index))
     # churn: nenhuma assinatura ativa; o mês é o da última assinatura que terminou
     c["mes_churn"] = _mes(c["fim"]).where(c["ativas"] == 0)
     c["tri_inicio"] = _tri(c["inicio"])
@@ -51,11 +57,18 @@ def mensal(d: dict) -> pd.DataFrame:
 
 
 def trimestral(d: dict) -> pd.DataFrame:
-    """Custo de aquisição, novos clientes, CAC, LTV/CAC e payback por trimestre."""
+    """Custo de aquisição, novos clientes, CAC, LTV/CAC e payback por trimestre.
+
+    O CAC divide o custo das campanhas do trimestre pelos clientes que ELAS trouxeram (coorte), quando quer que
+    tenham assinado: só 25% assinam no trimestre do lead. Dividir pelos que começaram no trimestre errava 25%.
+    """
     custo = d["campaigns"].assign(tri=lambda x: _tri(x["start_date"])).groupby("tri")["cost"].sum()
-    novos = clientes(d)["tri_inicio"].value_counts()
-    t = pd.DataFrame({"custo": custo, "novos": novos}).fillna(0)
-    t["cac"] = t["custo"] / t["novos"]
+    c = clientes(d)
+    t = pd.DataFrame({"custo": custo, "novos": c["tri_inicio"].value_counts(),
+                      "novos_campanha": c["tri_campanha"].value_counts()}).fillna(0)
+    t["cac"] = t["custo"] / t["novos_campanha"].where(t["novos_campanha"] > 0)
+    fim_do_tri = t.index.to_series() + pd.offsets.QuarterEnd(0)
+    t["coorte_completa"] = fim_do_tri + pd.Timedelta(days=COORTE_FECHA_EM_DIAS) <= FIM_DOS_DADOS
     m = mensal(d)
     # o LTV e a ARPA do trimestre são os do último mês dele que tem fatura
     ultimo = m.assign(tri=_tri(m.index.to_series())).groupby("tri").tail(1).set_index("tri")
@@ -125,16 +138,18 @@ def forecast(d: dict) -> pd.DataFrame:
     t = t.reindex(pd.period_range("2023Q1", "2026Q4", freq="Q").start_time, fill_value=0)
     o = d["opportunities"]
     g = o[o["stage"] == "Fechada Ganha"].assign(tri=lambda x: _tri(x["closed_date"]))
-    t["ganho"] = g.groupby("tri")["amount"].sum()
+    t["ganho"] = g.groupby("tri")["amount"].sum().astype(float)
     t["nasceu_no_tri"] = g[_tri(g["created_date"]) == g["tri"]].groupby("tri")["amount"].sum()
     t = t.fillna({"ganho": 0, "nasceu_no_tri": 0})
     t["base"] = t["nasceu_no_tri"].shift(1).rolling(4, min_periods=4).mean()
     t["forecast_a"] = t["ponderado"]
     t["forecast_b"] = t["ponderado"] + t["base"]
     t["forecast_c"] = t["ponderado_hist"] + t["base"]
+    # trimestre sem venda ganha (2023 T1 na seed 7): acurácia e cobertura ficam vazias, como no DIVIDE do DAX
+    ganho = t["ganho"].where(t["ganho"] > 0)
     for k in ("a", "b", "c"):
-        t[f"acuracia_{k}"] = 1 - (t[f"forecast_{k}"] - t["ganho"]).abs() / t["ganho"]
-    t["cobertura"] = t["pipeline"] / t["ganho"]
+        t[f"acuracia_{k}"] = 1 - (t[f"forecast_{k}"] - t["ganho"]).abs() / ganho
+    t["cobertura"] = t["pipeline"] / ganho
     return t
 
 
