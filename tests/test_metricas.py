@@ -87,3 +87,19 @@ def test_forecast_c_so_usa_o_que_ja_tinha_fechado(d):
     assert linha.to_dict() == pytest.approx(esperado[linha.index].to_dict())
     # e não a do período inteiro, que conhece o futuro
     assert linha["Qualificação"] != pytest.approx(M.calibracao(d).loc["Qualificação", "taxa_real"])
+
+
+@pytest.mark.xfail(strict=True, reason="achado: o CAC divide o custo do trimestre por quem começou no trimestre")
+def test_cac_conta_os_clientes_que_as_campanhas_do_trimestre_trouxeram(d):
+    # 2026 T2, coorte completa: as campanhas custaram R$ 82.794 e trouxeram 57 clientes (lead -> campanha)
+    t = M.trimestral(d)
+    assert round(t.loc["2026-04-01", "cac"]) == round(t.loc["2026-04-01", "custo"] / 57)
+
+
+@pytest.mark.xfail(strict=True, raises=ZeroDivisionError, reason="achado: trimestre sem venda ganha quebra o forecast")
+def test_forecast_nao_quebra_num_trimestre_sem_venda_ganha(d):
+    # na seed 7 a primeira venda ganha é de abril de 2023: 2023 T1 fica com ganho zero
+    o = d["opportunities"]
+    sem_t1 = {**d, "opportunities": o[~((o["stage"] == "Fechada Ganha") & (o["closed_date"] < "2023-04-01"))]}
+    f = M.forecast(sem_t1)
+    assert pd.isna(f.loc["2023-01-01", "acuracia_c"])
